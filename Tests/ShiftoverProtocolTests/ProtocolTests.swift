@@ -393,3 +393,38 @@ final class WriteClassificationTests: XCTestCase {
         XCTAssertFalse(String(decoding: encoded, as: UTF8.self).contains("paneID"))
     }
 }
+
+
+final class ReviewChecksTests: XCTestCase {
+    func testChecksRoundTripAndAreOptionalOnTheWire() throws {
+        let checks = ReviewChecksDTO(phase: "failed", passed: 3, failed: 1, running: 0,
+                                     shortSHA: "eabb562", headDiffers: true,
+                                     url: "https://github.com/me/app/commit/eabb562")
+        let item = ReviewItemDTO(worktreeID: UUID(), projectName: "app", branch: "feat/x",
+                                 commitsAhead: 2, changedFiles: 0, isClean: true,
+                                 lastAgentMessage: nil, checks: checks)
+        let decoded = try JSONDecoder().decode(ReviewItemDTO.self, from: JSONEncoder().encode(item))
+        XCTAssertEqual(decoded, item)
+        XCTAssertTrue(decoded.checks?.warnsBeforeMerge == true)
+        XCTAssertEqual(decoded.checks?.summary, "1 failed")
+
+        // A desktop from before checks existed.
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(item)) as? [String: Any])
+        object["checks"] = nil
+        let legacy = try JSONDecoder().decode(ReviewItemDTO.self, from: JSONSerialization.data(withJSONObject: object))
+        XCTAssertNil(legacy.checks)
+    }
+
+    func testSummaryAndMergeWarning() {
+        func checks(_ phase: String, failed: Int = 0, running: Int = 0) -> ReviewChecksDTO {
+            ReviewChecksDTO(phase: phase, passed: 1, failed: failed, running: running,
+                            shortSHA: "a", headDiffers: false, url: nil)
+        }
+        XCTAssertEqual(checks("passed").summary, "Checks passed")
+        XCTAssertFalse(checks("passed").warnsBeforeMerge)
+        XCTAssertTrue(checks("passed").isPassing)
+        XCTAssertEqual(checks("running", failed: 1, running: 2).summary, "1 failed · 2 running")
+        XCTAssertTrue(checks("queued", running: 1).warnsBeforeMerge)
+        XCTAssertFalse(checks("someFutureValue").warnsBeforeMerge)
+    }
+}

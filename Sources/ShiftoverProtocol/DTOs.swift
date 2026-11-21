@@ -121,10 +121,14 @@ public struct ReviewItemDTO: Codable, Sendable, Hashable, Identifiable {
     /// so Go must render the same gate rather than offering a doomed button.
     public let isClean: Bool
     public let lastAgentMessage: String?
+    /// GitHub Actions on the branch's pushed commit, when the desktop tracks
+    /// it. Optional on the wire: an older desktop sends none, an older phone
+    /// ignores it.
+    public let checks: ReviewChecksDTO?
 
     public init(worktreeID: UUID, projectName: String, branch: String,
                 commitsAhead: Int, changedFiles: Int, isClean: Bool,
-                lastAgentMessage: String?) {
+                lastAgentMessage: String?, checks: ReviewChecksDTO? = nil) {
         self.worktreeID = worktreeID
         self.projectName = projectName
         self.branch = branch
@@ -132,6 +136,61 @@ public struct ReviewItemDTO: Codable, Sendable, Hashable, Identifiable {
         self.changedFiles = changedFiles
         self.isClean = isClean
         self.lastAgentMessage = lastAgentMessage
+        self.checks = checks
+    }
+}
+
+/// What GitHub Actions says about a review item's pushed commit.
+public struct ReviewChecksDTO: Codable, Sendable, Hashable {
+    /// `queued`, `running`, `passed`, `failed`, `cancelled`, `skipped`,
+    /// `neutral` or `actionRequired`; unknown values read as neither failing
+    /// nor running.
+    public let phase: String
+    public let passed: Int
+    public let failed: Int
+    /// Jobs queued or running.
+    public let running: Int
+    /// The pushed commit, abbreviated.
+    public let shortSHA: String
+    /// Local commits exist that aren't pushed, so the checks are for an
+    /// older commit than the one that would merge.
+    public let headDiffers: Bool
+    /// The commit's checks on GitHub.
+    public let url: String?
+
+    public init(phase: String, passed: Int, failed: Int, running: Int,
+                shortSHA: String, headDiffers: Bool, url: String?) {
+        self.phase = phase
+        self.passed = passed
+        self.failed = failed
+        self.running = running
+        self.shortSHA = shortSHA
+        self.headDiffers = headDiffers
+        self.url = url
+    }
+
+    public var isFailing: Bool { phase == "failed" || failed > 0 }
+    public var isRunning: Bool { phase == "running" || phase == "queued" || running > 0 }
+    public var isPassing: Bool { phase == "passed" && failed == 0 && running == 0 }
+
+    /// Whether merging deserves a second look: something failed or is still
+    /// running.
+    public var warnsBeforeMerge: Bool { isFailing || isRunning }
+
+    /// "Checks passed", "2 running", "1 failed · 1 running".
+    public var summary: String {
+        var parts: [String] = []
+        if failed > 0 { parts.append("\(failed) failed") }
+        if running > 0 { parts.append("\(running) running") }
+        if !parts.isEmpty { return parts.joined(separator: " · ") }
+        switch phase {
+        case "passed": return "Checks passed"
+        case "failed": return "Checks failed"
+        case "cancelled": return "Checks cancelled"
+        case "actionRequired": return "Checks need approval"
+        case "skipped": return "Checks skipped"
+        default: return "Checks done"
+        }
     }
 }
 
