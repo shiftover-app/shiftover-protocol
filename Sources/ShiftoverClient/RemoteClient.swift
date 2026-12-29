@@ -881,6 +881,22 @@ extension RemoteClient {
         }
     }
 
+    /// One of the images a conversation's messages name, at most `maxPixelSize`
+    /// on its longer side.
+    public func conversationImage(
+        conversationID: UUID, imageID: String, maxPixelSize: Int
+    ) async throws -> WorkspaceImagePreview {
+        switch try await call(.conversationImage(
+            conversationID: conversationID, imageID: imageID, maxPixelSize: maxPixelSize)) {
+        case .conversationImage(let image):
+            return image
+        case .failure(let error):
+            throw ClientError.refused(error.code, error.message)
+        default:
+            throw ClientError.unexpectedResult
+        }
+    }
+
     /// Per-phone delivery and the latest actual Bluetooth observation.
     public func notificationPresence(mode: PhoneNotificationMode?, rssi: Int?, sampleID: UUID? = nil) async throws -> NotificationPresenceDTO {
         let result = try await call(.notificationPresence(mode: mode, rssi: rssi, sampleID: sampleID))

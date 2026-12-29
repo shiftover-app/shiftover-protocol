@@ -40,7 +40,7 @@ extension RPCMethod {
              .finishAttachment, .cancelAttachment, .notificationPresence, .phonePreferences,
              .agentPaneAction, .renameAgentTab, .fleetSummary,
              .reviewItems, .monitorSummary, .reviewDetails, .listConversations,
-             .conversationMessages, .unwatchConversation, .acknowledgeAgentStatus,
+             .conversationMessages, .conversationImage, .unwatchConversation, .acknowledgeAgentStatus,
              .listSlashCommands, .replyToAgent, .answerPermission, .interruptAgent,
              .setAgentInput, .enqueueTask, .kickoffTask, .approveAndMerge,
              .createPullRequest, .requestChanges, .attachTerminal, .terminalSnapshot,

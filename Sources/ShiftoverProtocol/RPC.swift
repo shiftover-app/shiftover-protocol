@@ -123,6 +123,9 @@ public enum RPCMethod: Codable, Sendable, Equatable {
     /// bounded window per transcript, and says so via `hasOlder` rather than
     /// serving a thread that begins in the middle as though it were complete.
     case conversationMessages(conversationID: UUID, limit: Int)
+    /// One of the images a conversation's messages name (`MessageImageDTO`),
+    /// reduced to at most `maxPixelSize` on its longer side.
+    case conversationImage(conversationID: UUID, imageID: String, maxPixelSize: Int)
     /// Stop streaming this conversation (the `detachTerminal` sibling). A
     /// dropped socket unsubscribes everything anyway; this is for leaving the
     /// screen while staying connected.
@@ -276,7 +279,7 @@ extension RPCMethod {
              .shellSnapshot, .monitorSummary, .reviewDetails, .listPanes, .attachTerminal, .detachTerminal, .terminalSnapshot,
              // Watching an agent changes what the Mac SENDS, never what it
              // does — which is the point of a read-only device.
-             .listConversations, .conversationMessages, .unwatchConversation,
+             .listConversations, .conversationMessages, .conversationImage, .unwatchConversation,
              // Seeing a finished turn, which is all opening it on the Mac
              // does too. Runs nothing.
              .acknowledgeAgentStatus,
@@ -327,6 +330,7 @@ public enum RPCResult: Codable, Sendable, Equatable {
     case reviewDetails(diff: String, commits: String, truncated: Bool)
     case conversations([ConversationDTO])
     case conversationMessages(ConversationMessagesDTO)
+    case conversationImage(WorkspaceImagePreview)
     case slashCommands([SlashCommandDTO])
     case worktreeFiles([String])
     case panes([PaneDTO])

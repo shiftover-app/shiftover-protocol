@@ -341,9 +341,12 @@ public struct AgentMessageDTO: Codable, Sendable, Hashable, Identifiable {
     /// Estimated tokens attributed to this message; for a tool call, the size
     /// of its *result* — what actually lands in context.
     public let tokens: Int?
+    /// The images in it: attached to a prompt, or in what a tool returned.
+    /// `nil` when there are none, and from a desktop that predates the field.
+    public let images: [MessageImageDTO]?
 
     public init(id: String, timestamp: Date, role: MessageRoleDTO, title: String,
-                text: String?, expanded: String?, tokens: Int?) {
+                text: String?, expanded: String?, tokens: Int?, images: [MessageImageDTO]? = nil) {
         self.id = id
         self.timestamp = timestamp
         self.role = role
@@ -351,6 +354,25 @@ public struct AgentMessageDTO: Codable, Sendable, Hashable, Identifiable {
         self.text = text
         self.expanded = expanded
         self.tokens = tokens
+        self.images = images
+    }
+}
+
+/// An image in a conversation, without its bytes: those are asked for by id
+/// (`RPCMethod.conversationImage`), and the size lets a thread leave room for
+/// it before they arrive.
+public struct MessageImageDTO: Codable, Sendable, Hashable, Identifiable {
+    /// Made from the image's content, so the same image has the same id
+    /// wherever it appears, and a copy kept under it never goes stale.
+    public let id: String
+    /// In pixels, the way up it is shown.
+    public let width: Int
+    public let height: Int
+
+    public init(id: String, width: Int, height: Int) {
+        self.id = id
+        self.width = width
+        self.height = height
     }
 }
 
