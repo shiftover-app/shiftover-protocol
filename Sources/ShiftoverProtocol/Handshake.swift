@@ -157,6 +157,8 @@ public enum Capability: String, Codable, Sendable, Hashable {
     /// Keeps per-phone preferences (`RPCMethod.phonePreferences`): which
     /// agent events notify the phone, and when it shows the Live Activity.
     case phonePreferences
+    /// Explains a worktree's changes step by step (`RPCMethod.diffWalkthrough`).
+    case walkthroughs
     /// Any capability this build does not recognise.
     case unknown
 

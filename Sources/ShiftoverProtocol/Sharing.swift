@@ -39,9 +39,10 @@ extension RPCMethod {
              .gitMutate, .beginAttachment, .appendAttachment,
              .finishAttachment, .cancelAttachment, .notificationPresence, .phonePreferences,
              .agentPaneAction, .renameAgentTab, .fleetSummary,
-             .reviewItems, .monitorSummary, .reviewDetails, .listConversations,
+             .reviewItems, .monitorSummary, .reviewDetails, .diffWalkthrough, .startDiffWalkthrough,
+             .cancelDiffWalkthrough, .listConversations,
              .conversationMessages, .conversationImage, .unwatchConversation, .acknowledgeAgentStatus,
-             .listSlashCommands, .replyToAgent, .answerPermission, .interruptAgent,
+             .listSlashCommands, .replyToAgent, .answerPermission, .answerChoice, .interruptAgent,
              .setAgentInput, .enqueueTask, .kickoffTask, .approveAndMerge,
              .createPullRequest, .requestChanges, .attachTerminal, .terminalSnapshot,
              .shellSnapshot, .submitShellCommand:

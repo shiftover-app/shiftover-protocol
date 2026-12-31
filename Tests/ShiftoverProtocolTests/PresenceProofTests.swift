@@ -110,6 +110,9 @@ final class PresenceProofTests: XCTestCase {
             PresenceProof.notificationBinding(for: .replyToAgent(worktreeID: a, text: "yes",
                                                                  questionSentAt: sentAt.addingTimeInterval(1))),
             PresenceProof.notificationBinding(for: .answerPermission(worktreeID: a, allow: true, questionSentAt: sentAt)),
+            PresenceProof.notificationBinding(for: .answerChoice(worktreeID: a, choice: 1, questionSentAt: sentAt)),
+            PresenceProof.notificationBinding(for: .answerChoice(worktreeID: a, choice: 2, questionSentAt: sentAt)),
+            PresenceProof.notificationBinding(for: .answerChoice(worktreeID: b, choice: 1, questionSentAt: sentAt)),
         ]
         XCTAssertEqual(Set(bindings.compactMap { $0 }).count, bindings.count)
     }

@@ -107,6 +107,13 @@ public enum RPCMethod: Codable, Sendable, Equatable {
     case reviewItems
     case monitorSummary(worktreeID: UUID)
     case reviewDetails(worktreeID: UUID)
+    /// The walkthrough of what a worktree changed, or how far it has got
+    /// (`Capability.walkthroughs`).
+    case diffWalkthrough(worktreeID: UUID)
+    /// Has an agent on the Mac write one. Answered at once; `diffWalkthrough`
+    /// says how it goes.
+    case startDiffWalkthrough(worktreeID: UUID)
+    case cancelDiffWalkthrough(worktreeID: UUID)
     case listPanes(worktreeID: UUID)
 
     // ── Conversations ────────────────────────────────────────────────────
@@ -183,6 +190,12 @@ public enum RPCMethod: Codable, Sendable, Equatable {
     /// it has pushed a newer question for the worktree since. `nil` from the
     /// app's own screens, which show the live prompt.
     case answerPermission(worktreeID: UUID, allow: Bool, questionSentAt: Date? = nil)
+
+    /// Picks one of the numbered options a notification listed
+    /// (`PushContent.choiceCount`), counting from 1. Only ever sent from a
+    /// notification, so the question it answers is always named: the desktop
+    /// refuses it unless that question is still the one on screen.
+    case answerChoice(worktreeID: UUID, choice: Int, questionSentAt: Date)
 
     /// Presses **ESC** in the worktree's agent pane — the CLI's own interrupt,
     /// which stops the agent mid-turn without killing the session.
@@ -276,7 +289,7 @@ extension RPCMethod {
     public var isWrite: Bool {
         switch self {
         case .attachBrowser, .detachBrowser, .browserFrameAcknowledged, .attachSharedTerminal, .requestDrive, .releaseDrive, .reportFocus, .registerCollaborator, .requestRelayPass, .fitSharedTerminal, .agentQuestions, .providerUsage, .agentInsights, .gitBranches, .gitCompare, .gitCommitDetails, .gitRevisionDiff, .browseDirectory, .readWorkspaceFile, .gitSnapshot, .gitFileDiff, .notificationPresence, .phonePreferences, .workspace, .listProjects, .listWorktrees, .fleetSummary, .reviewItems,
-             .shellSnapshot, .monitorSummary, .reviewDetails, .listPanes, .attachTerminal, .detachTerminal, .terminalSnapshot,
+             .shellSnapshot, .monitorSummary, .reviewDetails, .diffWalkthrough, .listPanes, .attachTerminal, .detachTerminal, .terminalSnapshot,
              // Watching an agent changes what the Mac SENDS, never what it
              // does — which is the point of a read-only device.
              .listConversations, .conversationMessages, .conversationImage, .unwatchConversation,
@@ -288,8 +301,11 @@ extension RPCMethod {
              // nothing on the Mac but this connection's own window.
              .provePresence:
             return false
-        case .openBrowser, .browserInput, .beginAttachment, .appendAttachment, .finishAttachment, .cancelAttachment, .answerAgentQuestion, .submitShellCommand, .createTerminalTab, .closeSharedTerminal, .gitMutate, .createAgentTab, .agentPaneAction, .renameAgentTab, .replyToAgent, .answerPermission, .enqueueTask, .kickoffTask, .approveAndMerge,
+        case .openBrowser, .browserInput, .beginAttachment, .appendAttachment, .finishAttachment, .cancelAttachment, .answerAgentQuestion, .submitShellCommand, .createTerminalTab, .closeSharedTerminal, .gitMutate, .createAgentTab, .agentPaneAction, .renameAgentTab, .replyToAgent, .answerPermission, .answerChoice, .enqueueTask, .kickoffTask, .approveAndMerge,
              .createPullRequest, .requestChanges,
+             // Changes no code, but runs an agent on the Mac and sends the
+             // diff to its provider.
+             .startDiffWalkthrough, .cancelDiffWalkthrough,
              // Stopping an agent mid-turn is one of the more consequential writes.
              .interruptAgent,
              // Characters typed into an agent's input box are really in the
@@ -328,6 +344,7 @@ public enum RPCResult: Codable, Sendable, Equatable {
     case providerUsage([ProviderUsageDTO])
     case monitorSummary(MonitorSummaryDTO?)
     case reviewDetails(diff: String, commits: String, truncated: Bool)
+    case diffWalkthrough(DiffWalkthroughDTO)
     case conversations([ConversationDTO])
     case conversationMessages(ConversationMessagesDTO)
     case conversationImage(WorkspaceImagePreview)

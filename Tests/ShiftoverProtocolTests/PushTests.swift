@@ -25,6 +25,20 @@ final class PushSealingTests: XCTestCase {
         XCTAssertEqual(opened.macKey, mac.publicKeyData)
     }
 
+    func testNumberedOptionsReachThePhoneAndPickItsButtons() throws {
+        let question = PushContent(kind: .input, worktreeID: UUID(), paneID: UUID(), title: "app · main", subtitle: nil,
+                                   body: "Which platform?\n1. iOS\n2. macOS", choiceCount: 2)
+        let sealed = try PushSealing.seal(question, toPhoneKey: phone.publicKeyData, from: mac)
+        let opened = try XCTUnwrap(PushSealing.open(sealed, with: phone, fromAnyOf: [mac.publicKeyData]))
+        XCTAssertEqual(opened.content.choiceCount, 2)
+        XCTAssertEqual(opened.content.categoryIdentifier, "shiftover.choices.2")
+        // More options than iOS has room for: answered in the app.
+        for count in [nil, 0, 1, 5] {
+            let other = PushContent(kind: .input, worktreeID: UUID(), title: "", subtitle: nil, body: "", choiceCount: count)
+            XCTAssertEqual(other.categoryIdentifier, "shiftover.input")
+        }
+    }
+
     func testCiphertextShowsNothingOfTheQuestion() throws {
         let sealed = try PushSealing.seal(content(), toPhoneKey: phone.publicKeyData, from: mac)
         let wire = try JSONEncoder().encode(sealed)

@@ -117,6 +117,10 @@ those controls when absent; read/write permission remains a separate capability.
 - `reviewDetails(worktreeID)` is read-only and returns a bounded tracked diff
   against the worktree base, recent commit text, and an explicit truncation flag.
   Untracked files are excluded.
+- `walkthroughs` advertises `diffWalkthrough(worktreeID)`, which is read-only and
+  returns the walkthrough of a worktree's changes or how far it has got.
+  `startDiffWalkthrough` and `cancelDiffWalkthrough` are writes: they change no
+  code, but run an agent on the Mac and send the diff to its provider.
 - `PushContent.withdrawn` is an optional Boolean inside the authenticated HPKE
   envelope; omission means an ordinary alert. A withdrawal carries its worktree
   and cutoff in `sentAt`. Only matching Mac/worktree alerts at or before that
@@ -135,5 +139,12 @@ showing now, so the desktop refuses an answer when it has pushed a newer
 question for that worktree since — a push the relay held back or replayed
 cannot approve a different prompt. Answers from the app's own screens send
 `nil`; they show the live prompt.
+
+`PushContent.choiceCount` says that the body lists that many numbered options
+(2 to 4), and selects the notification category with as many buttons. Older
+phones ignore it and show the question as before. A button sends
+`answerChoice(choice:questionSentAt:)`, counting from 1, under the same rule: the
+desktop refuses it unless that question is still the one on screen.
+
 The phone persists withdrawal cutoffs in its extension-shared keychain to
 neutralize an old alert that arrives after its withdrawal.

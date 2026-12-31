@@ -126,6 +126,13 @@ public enum PresenceProof {
             binding.append(milliseconds(sentAt))
             binding.append(SHA256.hash(data: Data(text.utf8)).withUnsafeBytes { Data($0) })
             return binding
+        case .answerChoice(let worktreeID, let choice, let sentAt):
+            var binding = Data("answerChoice".utf8)
+            binding.append(0)
+            binding.append(uuidBytes(worktreeID))
+            binding.append(withUnsafeBytes(of: Int64(choice).bigEndian) { Data($0) })
+            binding.append(milliseconds(sentAt))
+            return binding
         default:
             return nil
         }

@@ -58,10 +58,18 @@ public struct PushContent: Codable, Sendable, Equatable {
     /// not be able to put a question on the lock screen that has long since
     /// been answered.
     public let sentAt: Date
+    /// How many numbered options the body lists, when one of them answers the
+    /// question (`RPCMethod.answerChoice`). `nil` for any other question, and
+    /// from older Macs.
+    public let choiceCount: Int?
+
+    /// How many options a notification can offer: iOS shows four actions.
+    public static let choiceLimits = 2...4
 
     public init(kind: Kind, worktreeID: UUID, paneID: UUID? = nil, title: String, subtitle: String?,
-                body: String, sentAt: Date = Date(), withdrawn: Bool? = nil) {
+                body: String, sentAt: Date = Date(), withdrawn: Bool? = nil, choiceCount: Int? = nil) {
         self.withdrawn = withdrawn
+        self.choiceCount = choiceCount
         self.kind = kind
         self.worktreeID = worktreeID
         self.paneID = paneID
@@ -72,7 +80,13 @@ public struct PushContent: Codable, Sendable, Equatable {
     }
 
     /// Category identifiers the phone registers actions under.
-    public var categoryIdentifier: String { "shiftover.\(kind.rawValue)" }
+    public var categoryIdentifier: String {
+        if let choiceCount, Self.choiceLimits.contains(choiceCount) { return Self.choicesCategory(choiceCount) }
+        return "shiftover.\(kind.rawValue)"
+    }
+
+    /// The category whose actions are `count` numbered options.
+    public static func choicesCategory(_ count: Int) -> String { "shiftover.choices.\(count)" }
 }
 
 /// A sealed `PushContent`, as it rides inside the APNs payload.
@@ -113,7 +127,8 @@ public enum PushSealing {
         let trimmed = PushContent(kind: content.kind, worktreeID: content.worktreeID,
                                   paneID: content.paneID, title: content.title, subtitle: content.subtitle,
                                   body: truncated(content.body, maxBytes: maxBodyBytes),
-                                  sentAt: content.sentAt, withdrawn: content.withdrawn)
+                                  sentAt: content.sentAt, withdrawn: content.withdrawn,
+                                  choiceCount: content.choiceCount)
         guard let plaintext = try? JSONEncoder().encode(trimmed) else { throw SealError.sealFailed }
         return try sealData(plaintext, info: info, to: recipient, from: mac)
     }

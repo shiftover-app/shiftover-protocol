@@ -527,7 +527,8 @@ public final class RemoteClient: NSObject {
     /// nothing else (`PresenceProof.notificationBinding`).
     public func answerFromNotification(_ method: RPCMethod) async throws {
         guard macRequiresPresence, let binding = PresenceProof.notificationBinding(for: method) else {
-            try await perform(method)
+            // A refusal keeps its own words here too: the notification shows them.
+            if case .failure(let error) = try await call(method) { throw ClientError.refused(error.code, error.message) }
             return
         }
         guard let channel, let socket = task else { throw ClientError.notConnected }
